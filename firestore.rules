@@ -1,0 +1,139 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidLeaderboardEntry(data, uid) {
+      return data.keys().hasAll([
+        'userId',
+        'displayName',
+        'photoURL',
+        'totalXp',
+        'level',
+        'title',
+        'totalGamesPlayed',
+        'totalCorrect',
+        'totalAnswered',
+        'accuracy',
+        'bestStreakAllTime',
+        'isPublic',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId',
+        'displayName',
+        'photoURL',
+        'totalXp',
+        'level',
+        'title',
+        'totalGamesPlayed',
+        'totalCorrect',
+        'totalAnswered',
+        'accuracy',
+        'bestStreakAllTime',
+        'isPublic',
+        'updatedAt'
+      ])
+      && data.userId is string
+      && data.userId == uid
+      && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.displayName is string
+      && data.displayName.size() >= 1
+      && data.displayName.size() <= 60
+      && data.photoURL is string
+      && data.photoURL.size() <= 500
+      && data.totalXp is number
+      && data.totalXp >= 0
+      && data.totalXp <= 10000000
+      && data.level is number
+      && data.level >= 1
+      && data.level <= 500
+      && data.title is string
+      && data.title.size() >= 1
+      && data.title.size() <= 50
+      && data.totalGamesPlayed is number
+      && data.totalGamesPlayed >= 0
+      && data.totalGamesPlayed <= 100000
+      && data.totalCorrect is number
+      && data.totalCorrect >= 0
+      && data.totalCorrect <= 1000000
+      && data.totalAnswered is number
+      && data.totalAnswered >= 0
+      && data.totalAnswered <= 1000000
+      && data.totalCorrect <= data.totalAnswered
+      && data.accuracy is number
+      && data.accuracy >= 0
+      && data.accuracy <= 100
+      && data.bestStreakAllTime is number
+      && data.bestStreakAllTime >= 0
+      && data.bestStreakAllTime <= 10000
+      && data.isPublic is bool
+      && data.updatedAt == request.time;
+    }
+
+    // Shared non-PII Leaderboard (read public entries, write own verified record only)
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId) && (
+        existing().isPublic == true ||
+        (isSignedIn() && request.auth.uid == userId)
+      );
+
+      allow list: if resource.data.isPublic == true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().isPublic == true;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().totalXp >= existing().totalXp
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'photoURL',
+          'totalXp',
+          'level',
+          'title',
+          'totalGamesPlayed',
+          'totalCorrect',
+          'totalAnswered',
+          'accuracy',
+          'bestStreakAllTime',
+          'isPublic',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId;
+    }
+  }
+}

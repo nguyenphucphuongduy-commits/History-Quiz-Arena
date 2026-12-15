@@ -1,0 +1,8 @@
+{
+  "name": "History Quiz Arena – Lịch Sử 11",
+  "description": "Game học tập trắc nghiệm và Đúng/Sai giúp học sinh ôn tập đề cương Lịch sử 11 Học kỳ I năm học 2026–2027 với hệ thống XP, Level, Combo và xáo trộn đáp án.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

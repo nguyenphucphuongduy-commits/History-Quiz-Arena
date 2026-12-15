@@ -1,0 +1,94 @@
+{
+  "entities": {
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII player ranking record synced after Google sign-in and quiz runs.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name shown on the leaderboard.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional avatar URL from Google profile.",
+          "maxLength": 500
+        },
+        "totalXp": {
+          "type": "number",
+          "description": "Total accumulated XP."
+        },
+        "level": {
+          "type": "number",
+          "description": "Current level derived from totalXp."
+        },
+        "title": {
+          "type": "string",
+          "description": "Player rank title.",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "totalGamesPlayed": {
+          "type": "number",
+          "description": "Number of completed quiz runs."
+        },
+        "totalCorrect": {
+          "type": "number",
+          "description": "Total correct answers across runs."
+        },
+        "totalAnswered": {
+          "type": "number",
+          "description": "Total answered items across runs."
+        },
+        "accuracy": {
+          "type": "number",
+          "description": "Overall accuracy percentage (0-100)."
+        },
+        "bestStreakAllTime": {
+          "type": "number",
+          "description": "Best consecutive correct streak."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether this player record is visible on the shared leaderboard."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "photoURL",
+        "totalXp",
+        "level",
+        "title",
+        "totalGamesPlayed",
+        "totalCorrect",
+        "totalAnswered",
+        "accuracy",
+        "bestStreakAllTime",
+        "isPublic",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/leaderboard/{userId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardEntry"
+      },
+      "description": "Public leaderboard entries keyed by Firebase Auth UID (zero PII stored)."
+    }
+  }
+}
